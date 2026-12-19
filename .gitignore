@@ -1,0 +1,88 @@
+# secrets - NEVER commit these
+.env
+.env.*
+keys.txt
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+secrets*.json
+# your settings, your approvals of plugins, and what each model has cost you
+config/
+# the old approvals file, from before config/trust.json
+tools/registry.json
+
+# biometric data
+face_embeddings.pkl
+authorized_faces/
+
+# recorded skills: screenshots of your own screen, and the steps you taught
+recordings/
+
+# videos and audio (demo videos go in a GitHub release or the README editor)
+*.mp4
+*.mov
+*.webm
+*.mkv
+*.avi
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+
+# model weights and voices (downloaded, not written by hand)
+*.gguf
+*.safetensors
+*.onnx
+*.onnx.json
+*.pt
+*.pth
+*.ckpt
+*.pkl
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# build artefacts
+build/
+dist/
+
+# editor and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# runtime scratch
+cache/
+*.log
+*.tmp
+temp_screenshot.jpg
+temp_response.mp3
+
+# what plugins write for themselves while running (settings, caches of this PC)
+plugins/*/data.json
+plugins/*/apps-cache.json
+plugins/*/.installed.json
+
+# testbench run reports (python -m testbench)
+testbench/reports/
+
+# the Das.exe launcher: build output (launcher/build.py makes both)
+/Das.exe
+/Setup.exe
+launcher/das.ico

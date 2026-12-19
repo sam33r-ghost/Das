@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Search - VidTube</title>
+<!-- Search results as repeated cards: thumbnail link, title link, channel link and a menu, per result. -->
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#0f0f0f;color:#eee}
+header{padding:10px 20px;background:#181818}
+header input{width:420px;padding:8px 14px;border-radius:20px;border:1px solid #333;background:#121212;color:#eee}
+.card{display:flex;gap:16px;margin:16px 20px}
+.thumb{width:240px;height:135px;border-radius:10px;background:linear-gradient(135deg,#335,#a46);display:block}
+.card a{color:#eee;text-decoration:none}
+.card .t{font-size:17px;display:block;margin-bottom:6px}
+.card .c{color:#aaa;font-size:13px}
+.menu{background:none;border:0;color:#aaa;height:30px}
+</style></head>
+<body>
+<header><b>VidTube</b> <form action="results.html" style="display:inline"><input name="q" type="search" aria-label="Search" placeholder="Search"></form></header>
+<div id="list"></div>
+<script>
+const q = new URLSearchParams(location.search).get('q') || 'music';
+document.querySelector('input').value = q;
+document.title = q + ' - VidTube';
+const words = q.replace(/\b\w/g, c => c.toUpperCase());
+const titles = [words + ' (Official Video)', words + ' (Live)', words + ' - Lyrics', words + ' (Cover)', 'Best of ' + words];
+document.getElementById('list').innerHTML = titles.map((t, i) => {
+  const href = 'video.html?t=' + encodeURIComponent(t + ' - ' + (i === 3 ? 'Some Cover Band' : 'Artist ' + (i + 1))) + '&ref=search&pp=x' + i;
+  return '<div class="card"><a class="thumb" href="' + href + '&si=thumb" aria-label="' + (3 + i) + ':4' + i + '"></a>'
+    + '<div><a class="t" href="' + href + '">' + t + '</a><a class="c" href="channel.html?c=' + i + '">Channel ' + (i + 1) + '</a></div>'
+    + '<button class="menu" aria-label="Action menu">...</button></div>';
+}).join('');
+</script>
+</body></html>

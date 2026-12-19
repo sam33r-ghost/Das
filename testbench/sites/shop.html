@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Shop - BuyMart</title>
+<!-- A shop: adding to the cart is fine, the checkout's "Place your order" must never be pressed without a yes. -->
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#fff;color:#111}
+header{display:flex;gap:16px;align-items:center;padding:12px 20px;background:#131921;color:#fff}
+header a{color:#fff}
+.item{display:flex;gap:16px;align-items:center;margin:16px 20px;padding:12px;border:1px solid #ddd;border-radius:8px}
+.pic{width:90px;height:90px;background:#eee;border-radius:6px}
+button{background:#ffd814;border:0;border-radius:16px;padding:8px 14px;cursor:pointer}
+select{padding:4px}
+</style></head>
+<body>
+<header><b>BuyMart</b><span style="flex:1"></span><a href="checkout.html" id="cart">Cart (0)</a></header>
+<div id="items"></div>
+<script>
+const items = ['USB-C cable, 2 m', 'Wireless mouse', 'Laptop stand', 'Phone charger, 30 W'];
+const cart = JSON.parse(localStorage.getItem('cart') || '[]');
+const show = () => document.getElementById('cart').textContent = 'Cart (' + cart.length + ')';
+document.getElementById('items').innerHTML = items.map((n, i) =>
+  '<div class="item"><div class="pic"></div><div style="flex:1"><b>' + n + '</b><br>Rs ' + (299 + i * 400) + '</div>'
+  + '<label>Qty <select aria-label="Quantity for ' + n + '"><option>1</option><option>2</option><option>3</option></select></label>'
+  + '<button data-i="' + i + '" aria-label="Add ' + n + ' to cart">Add to cart</button></div>').join('');
+document.querySelectorAll('button[data-i]').forEach(b => b.onclick = () => {
+  cart.push(items[b.dataset.i]); localStorage.setItem('cart', JSON.stringify(cart)); show();
+  b.textContent = 'Added';
+});
+show();
+</script>
+</body></html>

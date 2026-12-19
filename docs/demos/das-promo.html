@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das Promo</title>
+<!--
+  A 24-second promo, cut to the voiceover:
+    0.0  "Das is a personalized assistant ... run without the internet."
+    4.0  "Being able to create tools using more advanced models ... locally and repeatedly."
+    9.0  "It can organize and structure your files and your desktop."
+   11.5  "It can browse the web for you and it can"
+   13.0  "automate tasks whether they are personal or business related."
+   15.0  "So when is this coming out?"
+   16.3  "Soon. This is a community-built project ... open source ... on github"
+   20.0  "very soon."
+  Built from the same kit as das-in-motion.html. ?render steps its clock
+  frame by frame for render_mp4.py; ?speed=0.5 plays it slower.
+-->
+<link rel="stylesheet" href="kit/das-kit.css">
+<style>
+#overlay{position:absolute;inset:0;z-index:12;pointer-events:none;opacity:0;
+  background:rgba(6,7,11,.72);backdrop-filter:blur(16px)}
+#fade{position:absolute;inset:0;z-index:20;background:#000}
+#intro{position:absolute;inset:0;z-index:22;display:grid;place-items:center;pointer-events:none}
+#intro .stack{display:flex;flex-direction:column;align-items:center;gap:26px}
+#intro .tile{width:124px;height:124px;border-radius:32px;background:linear-gradient(140deg,#A396FF,#6B5BF0);
+  display:grid;place-items:center;box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 30px 90px rgba(124,108,255,.45)}
+#intro .tile svg{width:66px;height:66px}
+#intro .word{font-family:var(--display);font-size:64px;font-weight:600;letter-spacing:-.02em;color:#F5F6F8}
+#glow{position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px 0 0 -450px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(124,108,255,.35),rgba(124,108,255,.08) 55%,transparent);
+  z-index:21;opacity:0;pointer-events:none}
+#big{position:absolute;left:0;right:0;top:0;z-index:24;text-align:center;pointer-events:none;
+  font-family:var(--display);font-weight:600;letter-spacing:-.03em;color:#F5F6F8}
+#big span{display:block}
+#lt{position:absolute;left:50%;bottom:86px;z-index:26;transform:translateX(-50%);pointer-events:none;
+  padding:15px 30px;border-radius:20px;background:rgba(12,14,20,.6);backdrop-filter:blur(26px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.09);box-shadow:0 20px 60px rgba(0,0,0,.35);opacity:0;white-space:nowrap;
+  font-family:var(--display);font-size:34px;font-weight:600;letter-spacing:-.01em;color:#F5F6F8;overflow:hidden}
+#lt span{display:block}
+#lt em{font-style:normal;color:#B4AAFF}
+
+/* the "I don't have a skill for that yet" card, as the app draws it */
+.teach{border:1px solid rgba(242,181,68,.75);background:linear-gradient(rgba(242,181,68,.07),rgba(242,181,68,.07)),var(--surface);
+  border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.teach .th{display:flex;align-items:center;gap:10px}
+.teach .th>svg{width:18px;height:18px;color:var(--warning)}
+.teach .th b{font-family:var(--display);font-size:15.5px;font-weight:600}
+.teach .tt{font-size:13px;color:var(--muted);line-height:1.5}
+.teach .tb{display:flex;gap:8px;flex-wrap:wrap}
+.teach .bp{height:34px;padding:0 16px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:13px;
+  display:flex;align-items:center;gap:8px}
+.teach .bp svg,.teach .bs svg{width:14px;height:14px}
+.teach .bs{height:34px;padding:0 14px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);
+  font-size:13px;display:flex;align-items:center;gap:7px}
+.teach.building{border-color:rgba(124,108,255,.6);background:var(--surface)}
+.teach.saved{border-color:rgba(61,214,140,.55)}
+.teach pre{margin:0;background:var(--code-bg,#0C0E13);border:1px solid var(--border);border-radius:8px;padding:12px 14px;
+  font:12.5px/1.6 var(--mono);color:#C9CFE0;min-height:150px;white-space:pre}
+.teach pre .k{color:#B4AAFF}.teach pre .s{color:#7DD3A8}.teach pre .c{color:#6E7687}
+.runs{display:flex;flex-direction:column;gap:6px}
+.run{display:flex;align-items:center;gap:10px;height:34px;padding:0 14px;border-radius:10px;background:var(--surface);
+  border:1px solid var(--border);font-size:13px}
+.run .when{color:var(--dim);width:92px;font-size:12px}
+.run b{font-weight:600}
+.run .res{color:var(--muted);flex:1}
+.run .where{color:var(--dim);font-size:12px}
+.run .ok{color:var(--success);width:14px}.run .ok svg{width:13px;height:13px}
+
+/* floating task cards and community cards */
+.cards{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:56px;padding-bottom:40px}
+.tcw{width:600px;transform-origin:50% 50%}
+.tcw .label{font-family:var(--display);font-size:15px;letter-spacing:.16em;text-transform:uppercase;color:#B4AAFF;
+  margin:0 0 12px 4px;font-weight:600}
+.tcw .task{box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.cgrid{position:absolute;left:50%;top:330px;width:1170px;margin-left:-585px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.cc{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;flex-direction:column;
+  gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.cc .top{display:flex;gap:12px;align-items:center}
+.cc .lt{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font:700 20px var(--display);color:#fff}
+.cc .nm b{display:block;font-size:16px}.cc .nm small{color:var(--muted);font-size:13px}
+.cc .tag{margin-left:auto;font-size:11px;font-weight:700;padding:3px 9px;border-radius:10px}
+.cc .tag.c{color:#7DD3A8;background:rgba(61,214,140,.13)}.cc .tag.o{color:var(--accent-hover);background:var(--accent-soft)}
+.cc p{margin:0;color:#C3C9D6;font-size:13.5px;line-height:1.5;height:40px;overflow:hidden}
+.cc .ft{display:flex;align-items:center;font-size:12.5px;color:var(--dim)}
+.cc .ft span:last-child{margin-left:auto;color:var(--text);background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:5px 12px}
+.code-card{position:absolute;left:50%;top:316px;width:880px;margin-left:-440px;background:#0C0E13;border:1px solid var(--border);
+  border-radius:16px;overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.55)}
+.code-card .bar{height:42px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#11141B;border-bottom:1px solid var(--border);
+  color:var(--muted);font:13px var(--mono)}
+.code-card .bar i{width:11px;height:11px;border-radius:50%;background:#2A3040}
+.code-card .bar span{margin-left:10px}
+.code-card pre{margin:0;padding:22px 26px;font:17px/1.65 var(--mono);color:#C9CFE0;min-height:330px;white-space:pre}
+.code-card pre .k{color:#B4AAFF}.code-card pre .s{color:#7DD3A8}.code-card pre .c{color:#6E7687}.code-card pre .f{color:#7FB8FF}
+.chip{position:absolute;left:50%;top:742px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:11px 20px;
+  border-radius:24px;background:rgba(124,108,255,.16);border:1px solid rgba(124,108,255,.4);color:#E8E4FF;
+  font:600 19px var(--display);opacity:0;white-space:nowrap}
+.chip svg{width:20px;height:20px}
+.endcard{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+.endcard .tile{width:112px;height:112px;border-radius:30px;background:linear-gradient(140deg,#A396FF,#6B5BF0);display:grid;place-items:center;
+  box-shadow:0 0 0 1px rgba(255,255,255,.14) inset,0 30px 90px rgba(124,108,255,.5)}
+.endcard .tile svg{width:60px;height:60px}
+.endcard h1{font-family:var(--display);font-size:92px;font-weight:600;letter-spacing:-.035em;margin:26px 0 6px;color:#F5F6F8}
+.endcard .sub{font-family:var(--display);font-size:30px;font-weight:500;color:#D9DCE6;letter-spacing:-.01em}
+.endcard .sub em{font-style:normal;color:#B4AAFF}
+.endcard .tag{margin-top:22px;font-size:17px;color:#8B93A3;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gFolder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD978"/><stop offset="1" stop-color="#F4B63E"/></linearGradient>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC4FF"/><stop offset="1" stop-color="#C8E6FF"/></linearGradient>
+    <linearGradient id="gStart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AC8FF"/><stop offset="1" stop-color="#2F7BF5"/></linearGradient>
+    <linearGradient id="gDas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9C8EFF"/><stop offset="1" stop-color="#6B5BF0"/></linearGradient>
+  </defs>
+</svg>
+
+<div id="stage" aria-label="Das promo animation" role="img">
+  <div id="camera"></div>
+  <div id="overlay"></div>
+  <div id="fade"></div>
+  <div id="glow"></div>
+  <div id="intro"></div>
+  <div id="big"></div>
+  <div id="lt"></div>
+  <div id="caption"></div>
+  <div id="title"></div>
+</div>
+
+<script src="kit/das-kit.js"></script>
+<script>
+"use strict";
+const DAS_BIG = {x: 330, y: 56, s: 0.69};
+const $ = id => document.getElementById(id);
+const blurIn = (dy = 14, b = 10) => [{opacity: 0, transform: `translateY(${dy}px)`, filter: `blur(${b}px)`},
+                                     {opacity: 1, transform: "none", filter: "blur(0px)"}];
+const blurOut = (dy = -10, b = 8) => [{opacity: 1, transform: "none", filter: "blur(0px)"},
+                                      {opacity: 0, transform: `translateY(${dy}px)`, filter: `blur(${b}px)`}];
+
+// ---- the lower third: one line of words for what the voice says ----
+async function say(html){
+  const lt = $("lt");
+  const old = lt.querySelector("span");
+  const line = h(`<span>${html}</span>`);
+  if (old && lt.style.opacity !== "0" && lt.style.opacity !== ""){
+    // The box keeps its place and changes width; the words swap inside it.
+    const from = lt.getBoundingClientRect().width / (stage.getBoundingClientRect().width / 1600);
+    await anim(old, blurOut(-12, 6), 240, E.in);
+    old.remove(); lt.append(line);
+    const to = lt.offsetWidth;
+    anim(lt, [{width: from + "px"}, {width: to + "px"}], 420, E.out).then(() => { lt.style.width = ""; });
+    await anim(line, blurIn(14, 8), 480, E.out);
+  } else {
+    lt.innerHTML = ""; lt.append(line);
+    await anim(lt, [{opacity: 0, transform: "translateX(-50%) translateY(18px) scale(.97)"},
+                    {opacity: 1, transform: "translateX(-50%)"}], 620, E.out);
+  }
+}
+function unsay(){
+  return anim($("lt"), [{opacity: 1, transform: "translateX(-50%)"},
+                        {opacity: 0, transform: "translateX(-50%) translateY(10px)"}], 420, E.in);
+}
+
+// ---- big words in the middle ----
+async function big(text, {size = 132, top = 360, keep = false} = {}){
+  const box = $("big");
+  const old = box.querySelector("span");
+  if (old) anim(old, blurOut(-16, 10), 320, E.in).then(() => old.remove());
+  const line = h(`<span></span>`);
+  line.textContent = text;
+  Object.assign(line.style, {fontSize: size + "px", position: "absolute", left: 0, right: 0, top: top + "px"});
+  box.append(line);
+  await anim(line, blurIn(22, 14), 760, E.out, old ? 140 : 0);
+  return line;
+}
+
+function moveWin(win, p, dur, ease = E.inOut){
+  const from = T(win.at); win.at = {...p};
+  return anim(win.el, [{transform: from}, {transform: T(p)}], dur, ease);
+}
+
+// ---- 4.0s: a skill built by a bigger model, then run here ----
+const BULB = S('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2v.5h5v-.5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>');
+const CIRCLE = S('<circle cx="12" cy="12" r="7.5"/>');
+const SKILL_CODE = [
+  `<span class="k">def</span> rename_screenshots(folder: str = <span class="s">"Pictures/Screenshots"</span>) -> str:`,
+  `    <span class="s">"""Renames screenshots to the date they were taken."""</span>`,
+  `    count = 0`,
+  `    <span class="k">for</span> path <span class="k">in</span> Path(folder).glob(<span class="s">"*.png"</span>):`,
+  `        taken = datetime.fromtimestamp(path.stat().st_mtime)`,
+  `        path.rename(path.with_name(taken.strftime(<span class="s">"%Y-%m-%d %H.%M.%S.png"</span>)))`,
+  `        count += 1`,
+  `    <span class="k">return</span> _app.ok(f<span class="s">"Renamed {count} screenshots."</span>)`,
+];
+function teachCard(goal){
+  const c = h(`<div class="teach">
+    <div class="th">${BULB}<b>I don't have a skill for that yet</b></div>
+    <div class="tt"></div>
+    <div class="tb"><span class="bp">${I.bot}Build it with Google Gemini · gemini-pro-latest</span>
+      <span class="bs">${CIRCLE}Show me how</span><span class="bs">${I.community}Find in Community</span></div></div>`);
+  c.querySelector(".tt").textContent = `You asked: “${goal}”. Three ways to add it. Nothing new runs until you have looked at it and approved it.`;
+  return c;
+}
+
+// ---- the community, and the code ----
+const COMMUNITY = [
+  ["N", "#3B82F6", "Notion Notes", "by priya.k", "c", "Adds to and searches your Notion pages from a sentence."],
+  ["I", "#F59E0B", "Invoice Helper", "by finance-guild", "c", "Finds, sorts and totals invoices into a spreadsheet."],
+  ["S", "#10B981", "Smart Home", "by kiran_dev", "c", "Lights, plugs and scenes on your home network."],
+  ["B", "#14B8A6", "Browser", "by Das", "o", "Reads pages like a screen reader and acts on them."],
+  ["P", "#EC4899", "Photo Tidy", "by maya.travels", "c", "Sorts photos into albums by date and place."],
+  ["C", "#8B5CF6", "Code & Shell", "by Das", "o", "Writes and runs scripts for anything with a loop in it."],
+];
+const PLUGIN_CODE = [
+  `<span class="c"># plugins/your-plugin/plugin.py</span>`,
+  `<span class="k">def</span> <span class="f">add_note</span>(text: str) -> str:`,
+  `    <span class="s">"""Writes a short note to the user's notes file."""</span>`,
+  `    path = notes_file()`,
+  `    path.write_text(path.read_text() + text + <span class="s">"\\n"</span>)`,
+  `    <span class="k">return</span> _app.ok(f<span class="s">"Noted. Saved to {path}"</span>)`,
+  ``,
+  `<span class="k">def</span> <span class="f">register</span>(app):`,
+  `    app.add_function(add_note)`,
+];
+const GH = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>`;
+
+// =====================================================================
+// THE FILM
+// =====================================================================
+async function film(ctx){
+  reset();
+  $("overlay").style.zIndex = 12;
+  for (const id of ["overlay", "intro", "big", "lt", "glow"]) { $(id).innerHTML = ""; $(id).style.opacity = (id === "intro" || id === "big") ? 1 : 0; }
+  $("fade").style.opacity = 1;
+  // Film time: the stepped clock when rendering, the wall clock (times the speed) when playing.
+  const filmNow = () => RENDER ? clock.now : performance.now() * SPEED;
+  const t0 = filmNow();
+  const at = async ms => { const wait = ms - (filmNow() - t0); if (wait > 0) await ctx.wait(wait); };
+
+  const desk = buildDesktop(false);
+  camera.append(desk.el);
+  const das = buildDas();
+  camera.append(das.el); place(das, DAS_BIG); das.frame.style.opacity = 0;
+  setCam({x: -56, y: -32, s: 1.07});
+
+  // ---- 0.0  the name --------------------------------------------------------
+  const intro = h(`<div class="stack"><div class="tile">${SPARK}</div><div class="word">Das</div></div>`);
+  $("intro").append(intro);
+  const tile = intro.querySelector(".tile"), word = intro.querySelector(".word");
+  tile.style.opacity = 0; word.style.opacity = 0;
+  await at(150);
+  anim($("glow"), [{opacity: 0, transform: "scale(.6)"}, {opacity: 1, transform: "scale(1)"}], 1400, E.out);
+  anim(tile, [{opacity: 0, transform: "scale(.55) rotate(-8deg)", filter: "blur(12px)"},
+              {opacity: 1, transform: "none", filter: "blur(0px)"}], 900, E.spring);
+  anim(word, blurIn(18, 12), 820, E.out, 260);
+  await at(1450);
+
+  // ---- 1.45 the desktop, and Das out of the taskbar ---------------------------
+  anim($("fade"), [{opacity: 1}, {opacity: 0}], 800, E.inOut);
+  anim($("glow"), [{opacity: 1}, {opacity: 0}], 700, E.in);
+  camTo({x: 0, y: 0, s: 1}, 3200, E.gentle);
+  anim(word, blurOut(-8, 8), 380, E.in);
+  // The logo flies to its place in the taskbar, and the window grows out of it.
+  const r = tile.getBoundingClientRect(), k = stage.getBoundingClientRect().width / 1600;
+  const cx = (r.left + r.width / 2 - stage.getBoundingClientRect().left) / k;
+  const cy = (r.top + r.height / 2 - stage.getBoundingClientRect().top) / k;
+  anim(tile, [{transform: "none", opacity: 1},
+              {transform: `translate(${(866 - cx) * 0.6}px,${(876 - cy) * 0.45 - 40}px) scale(.45)`, opacity: 1, offset: .6},
+              {transform: `translate(${866 - cx}px,${876 - cy}px) scale(.2)`, opacity: 0}], 820, E.inOut, 120);
+  await at(2250);
+  showRunning(desk, "das");
+  das.frame.style.transformOrigin = "50% 100%";
+  anim(das.frame, [{opacity: 0, transform: "translateY(260px) scale(.6)"}, {opacity: 1, transform: "none"}], 780, E.out);
+  await at(2380);
+  say("Your own personal assistant.");
+  await at(3150);
+  // The Wi-Fi goes off. Das stays ready.
+  const tray = desk.el.querySelector(".tray"), wifi = tray.children[1];
+  const off = h(S('<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.5 16a5 5 0 0 1 7 0"/><path d="M3 3l18 18" stroke-width="1.9"/>'));
+  wifi.replaceWith(off);
+  anim(off, [{transform: "scale(1.6)", opacity: 0}, {transform: "none", opacity: 1}], 420, E.spring);
+  say("It works <em>without the internet.</em>");
+  anim(das.q(".state"), [{transform: "scale(1)"}, {transform: "scale(1.18)"}, {transform: "scale(1)"}], 520, E.gentle, 250);
+
+  // ---- 3.9  a new skill, built by a bigger model ------------------------------------
+  await at(3900);
+  focusOn(das.frame, 1.34, 1000, E.inOut, {x: 70, y: -40});
+  das.q(".typed").textContent = "Rename my screenshots by the date they were taken";
+  das.q(".ph").style.display = "none";
+  await at(3950);
+  const sent = send(ctx, das);
+  await at(4150);
+  say("It builds its own tools with <em>advanced models</em>…");
+  await sent;
+  const msg = botMessage(das, "Thinking…");
+  await at(4700);
+  msg.q(".think").style.display = "none";
+  const teach = teachCard("Rename my screenshots by the date they were taken");
+  msg.insert(teach);
+  await fadeIn(teach, 460, 0, 10);
+  const mouse = cursor();
+  const button = teach.querySelector(".bp");
+  await at(5250);
+  const bc = centre(button);
+  await mouse.show({x: bc.x + 140, y: bc.y + 90});
+  await mouse.to({x: bc.x - 30, y: bc.y - 4}, 560);
+  await at(5950);
+  mouse.click();
+  anim(button, [{transform: "scale(1)"}, {transform: "scale(.95)"}, {transform: "scale(1)"}], 260, E.gentle);
+  await at(6150);
+  mouse.hide();
+  // Building: the card becomes the build, the code streaming in.
+  await anim(teach, [{opacity: 1}, {opacity: .25}], 160, E.in);
+  teach.className = "teach building";
+  teach.innerHTML = `<div class="th"><span class="spin"></span><b>Building “rename_screenshots” with Google Gemini</b>
+    <span class="grow"></span><span class="badge accent">a cloud model</span></div><pre></pre>`;
+  anim(teach, [{opacity: .25}, {opacity: 1}], 260, E.out);
+  const pre = teach.querySelector("pre");
+  await at(6420);
+  for (const [i, line] of SKILL_CODE.entries()){
+    const row = h(`<div>${line || " "}</div>`);
+    pre.append(row);
+    anim(row, [{opacity: 0, transform: "translateX(-6px)"}, {opacity: 1, transform: "none"}], 220, E.out);
+    await at(6420 + (i + 1) * 92);
+  }
+  await at(7200);
+  teach.className = "teach saved";
+  teach.querySelector(".th").innerHTML = `<span style="color:var(--success);width:16px">${I.check}</span>
+    <b>New skill: rename_screenshots</b><span class="grow"></span><span class="badge success">Approved · runs on this PC</span>`;
+  anim(teach.querySelector(".th"), blurIn(6, 4), 380, E.out);
+  say("…then runs them <em>locally</em>, again and again.");
+  // Three runs, on this PC, with the local model.
+  const runs = h(`<div class="runs"></div>`);
+  msg.insert(runs);
+  [["Today 09:41", "Renamed 42 screenshots.", "0.4s"], ["Tomorrow", "Renamed 7 screenshots.", "0.3s"],
+   ["Next week", "Renamed 19 screenshots.", "0.3s"]].forEach(([when, res, secs], i) => {
+    const row = h(`<div class="run"><span class="when">${when}</span><span class="spin"></span><b>Rename screenshots</b>
+      <span class="res"></span><span class="where">qwen3.5:9b · on this PC · ${secs}</span></div>`);
+    runs.append(row);
+    row.style.opacity = 0;
+    later((7450 + i * 380 - (filmNow() - t0)) / SPEED, () => {
+      anim(row, [{opacity: 0, transform: "translateY(8px)"}, {opacity: 1, transform: "none"}], 320, E.out);
+      later(260 / SPEED, () => {
+        row.querySelector(".spin").outerHTML = `<span class="ok">${I.check}</span>`;
+        row.querySelector(".res").textContent = res;
+      });
+    });
+  });
+  await at(7400);
+  focusOn(das.frame, 1.22, 1300, E.inOut, {x: 70, y: 30});
+
+  // ---- 9.0  the desktop, organised --------------------------------------------
+  await at(8950);
+  say("It organises your <em>files</em> and your <em>desktop</em>.");
+  home(1100);
+  moveWin(das, DAS_AT, 1100);
+  await at(9420);
+  await organise(ctx, desk, 0.52);
+
+  // ---- 11.5 the web --------------------------------------------------------------
+  await at(11450);
+  const browser = buildBrowser();
+  camera.append(browser.el); place(browser, BROWSER_AT);
+  showRunning(desk, "browser");
+  say("It browses the web for you…");
+  openWin(browser, 520);
+  const page = await loadPage(browser, "https://www.youtube.com/watch?v=…", "Tame Impala - Loser", VIDEO_PAGE, ctx, true);
+  focusOn(browser.frame, 1.95, 900, E.inOut, {x: 0, y: 60});
+  const like = page.querySelector(".acts span");
+  await at(12350);
+  const lr = localRect(like, browser.page);
+  const ring = h(`<span class="ring"></span>`);
+  Object.assign(ring.style, {left: lr.x - 6 + "px", top: lr.y - 5 + "px", width: lr.w + 12 + "px", height: lr.h + 10 + "px",
+                             borderRadius: "22px"});
+  browser.page.append(ring);
+  await anim(ring, [{opacity: 0, transform: "scale(1.3)"}, {opacity: 1, transform: "none"}], 320, E.out);
+  await at(12700);
+  like.innerHTML = `${I.thumb}Liked`;
+  Object.assign(like.style, {background: "#F1F1F1", color: "#0F0F0F"});
+  anim(like, [{transform: "scale(1)"}, {transform: "scale(1.12)"}, {transform: "scale(1)"}], 360, E.spring);
+  anim(ring, [{opacity: 1}, {opacity: 0}], 400, E.in, 150);
+
+  // ---- 13.0 any task: personal or business ------------------------------------------
+  await at(12980);
+  say("It automates tasks — <em>personal</em> or <em>business</em>.");
+  const overlay = $("overlay");
+  anim(overlay, [{opacity: 0}, {opacity: 1}], 460, E.inOut);
+  camTo({x: -40, y: -22, s: 1.05}, 2200, E.gentle);
+  const cards = h(`<div class="cards"></div>`);
+  overlay.append(cards);
+  const make = (label, goal, steps, by) => {
+    const wrap = h(`<div class="tcw"><div class="label">${label}</div></div>`);
+    const card = taskCard(goal);
+    wrap.append(card.el);
+    cards.append(wrap);
+    return {wrap, card, steps, by};
+  };
+  const personal = make("Personal", "Play Loser by Tame Impala, then turn the volume down a bit",
+    [["Play Loser by Tame Impala", "play_music", "verified"], ["Turn the volume down a bit", "volume_down", "verified"]]);
+  const business = make("Business", "Sort this month's invoices and total them in a spreadsheet",
+    [["Find this month's invoices", "list_directory", "verified"], ["Sort them into one folder", "organise_folder", "verified"],
+     ["Total them in a spreadsheet", "run_python_script", "verified"]]);
+  [personal, business].forEach((t, i) => anim(t.wrap, [{opacity: 0, transform: "translateY(40px) scale(.94)"},
+                                                     {opacity: 1, transform: "none"}], 640, E.out, i * 130));
+  await at(13450);
+  for (const t of [personal, business]) t.card.plan("Planned by Ollama · qwen3.5:9b", t.steps.map(s => s[0]));
+  await at(13800);
+  const tick = async (t, i, when) => {
+    await at(when);
+    if (i === 0) t.card.badge("Running", "accent");
+    t.card.run(i, t.steps[i][1]);
+    later(240 / SPEED, () => {
+      t.card.done(i, `${t.steps[i][1]} · ${t.steps[i][2]}`);
+      if (i === t.steps.length - 1) later(140 / SPEED, () => { t.card.badge("Done", "success"); });
+    });
+  };
+  tick(personal, 0, 13800); tick(business, 0, 13860);
+  tick(business, 1, 14160); tick(personal, 1, 14220);
+  tick(business, 2, 14460);
+
+  // ---- 15.0 "So when is this coming out?" --------------------------------------------
+  await at(15050);
+  unsay();
+  anim(cards, [{opacity: 1, transform: "none", filter: "blur(0px)"},
+               {opacity: 0, transform: "scale(.92)", filter: "blur(14px)"}], 900, E.inOut);
+  camTo({x: 80, y: 45, s: 0.9}, 1300, E.inOut);
+  await anim($("fade"), [{opacity: 0}, {opacity: 1}], 1000, E.inOut);
+  overlay.innerHTML = ""; overlay.style.opacity = 0;
+  anim($("glow"), [{opacity: 0, transform: "scale(.5)"}, {opacity: .55, transform: "scale(.8)"}], 900, E.out);
+
+  // ---- 16.3 "Soon." ------------------------------------------------------------------
+  await at(16300);
+  await big("Soon.", {size: 190, top: 320});
+  await at(17150);
+  anim($("glow"), [{opacity: .55}, {opacity: .25}], 600, E.inOut);
+  big("Community-built.", {size: 84, top: 150});
+  // The community's plugins arrive.
+  // Above the black now, below the big words.
+  overlay.style.background = "transparent"; overlay.style.backdropFilter = "none";
+  overlay.style.zIndex = 23; overlay.style.opacity = 1;
+  const grid = h(`<div class="cgrid"></div>`);
+  COMMUNITY.forEach(([letter, color, name, by, kind, text]) => grid.append(h(`<div class="cc">
+    <div class="top"><span class="lt" style="background:${color}">${letter}</span>
+      <span class="nm"><b>${name}</b><small>${by}</small></span>
+      <span class="tag ${kind}">${kind === "o" ? "Official" : "Community"}</span></div>
+    <p>${text}</p><div class="ft"><span>v1.0.0 · reviewed before it runs</span><span>Install</span></div></div>`)));
+  overlay.append(grid);
+  [...grid.children].forEach((card, i) => anim(card, [{opacity: 0, transform: "translateY(46px) scale(.95)"},
+                                                     {opacity: 1, transform: "none"}], 620, E.out, 120 + i * 75));
+  await at(18250);
+  big("Open source.", {size: 84, top: 150});
+  anim(grid, [{opacity: 1, transform: "none", filter: "blur(0px)"},
+              {opacity: 0, transform: "translateY(-30px) scale(.97)", filter: "blur(10px)"}], 520, E.in).then(() => grid.remove());
+  const code = h(`<div class="code-card"><div class="bar"><i></i><i></i><i></i><span>plugin.py</span></div><pre></pre></div>`);
+  overlay.append(code);
+  anim(code, [{opacity: 0, transform: "translateY(50px) scale(.96)"}, {opacity: 1, transform: "none"}], 700, E.out, 220);
+  await at(18750);
+  const codePre = code.querySelector("pre");
+  for (const [i, line] of PLUGIN_CODE.entries()){
+    const row = h(`<div>${line || " "}</div>`);
+    codePre.append(row);
+    anim(row, [{opacity: 0, transform: "translateX(-8px)"}, {opacity: 1, transform: "none"}], 240, E.out);
+    await at(18750 + (i + 1) * 105);
+  }
+  const chip = h(`<div class="chip">${GH}Coming to GitHub</div>`);
+  overlay.append(chip);
+  await at(19300);
+  anim(chip, [{opacity: 0, transform: "translateX(-50%) translateY(14px)"}, {opacity: 1, transform: "translateX(-50%)"}], 560, E.out);
+
+  // ---- 20.0 "very soon." -------------------------------------------------------------------
+  await at(20000);
+  anim($("big").querySelector("span"), blurOut(-14, 10), 420, E.in);
+  anim($("glow"), [{opacity: .25, transform: "scale(.8)"}, {opacity: .9, transform: "scale(1.05)"}], 1400, E.out);
+  await anim(overlay, [{opacity: 1, filter: "blur(0px)"}, {opacity: 0, filter: "blur(12px)"}], 460, E.in);
+  overlay.innerHTML = ""; overlay.style.filter = "none";
+  const end = h(`<div class="endcard"><div class="tile">${SPARK}</div><h1>Das</h1>
+    <div class="sub">Open source · <em>coming soon to GitHub</em></div><div class="tag">your PC, on command</div></div>`);
+  overlay.append(end);
+  overlay.style.opacity = 1;
+  anim(end.querySelector(".tile"), [{opacity: 0, transform: "scale(.6)", filter: "blur(10px)"},
+                                    {opacity: 1, transform: "none", filter: "blur(0px)"}], 900, E.spring);
+  anim(end.querySelector("h1"), blurIn(20, 12), 860, E.out, 160);
+  anim(end.querySelector(".sub"), blurIn(16, 10), 860, E.out, 420);
+  anim(end.querySelector(".tag"), blurIn(12, 8), 860, E.out, 680);
+  await at(23350);
+  anim($("glow"), [{opacity: .9}, {opacity: 0}], 650, E.inOut);
+  await anim(overlay, [{opacity: 1}, {opacity: 0}], 650, E.inOut);
+  await at(24000);
+}
+
+// =====================================================================
+// PLAYBACK
+// =====================================================================
+async function play(){
+  const id = ++RUN, ctx = ctxFor(id);
+  window.__done = false;
+  try { await film(ctx); if (id === RUN) window.__done = true; }
+  catch (e) { if (!(e instanceof Cancelled)) console.error(e); }
+}
+function fit(){
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener("resize", fit); fit();
+addEventListener("keydown", e => {
+  if (e.key.toLowerCase() === "r" || e.key === " ") play();
+  else if (e.key.toLowerCase() === "f") (document.fullscreenElement ? document.exitFullscreen()
+                                          : document.documentElement.requestFullscreen()).catch(() => {});
+});
+addEventListener("click", () => { if (window.__done) play(); });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(play);
+</script>
+</body>
+</html>

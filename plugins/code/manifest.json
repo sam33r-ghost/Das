@@ -1,0 +1,11 @@
+{
+  "id": "code",
+  "name": "Code & Shell",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "description": "Writes and runs Python scripts, and runs single shell commands. The assistant's most capable tool for anything involving a loop, a calculation or many files at once.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["filesystem", "subprocess"],
+  "entry": "plugin.py"
+}

@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Das in Motion</title>
+<!--
+  Three short films of Das at work, built from the app's own design tokens
+  (ui/theme.py), layout (ui/chat.py, ui/app.py) and wording (tasks.py,
+  agent.py, the plugins' results).
+
+    ?scene=1|2|3   play one scene (default: all three)
+    ?clean         no controls, for screen recording
+    ?speed=0.5     slower / faster
+    ?render        a clock that moves only when window.__advance(ms) is called,
+                   so a recorder can capture every frame (see render_mp4.py)
+  Keys: 1 2 3 play a scene, A all, R replay, F full screen.
+-->
+<link rel="stylesheet" href="kit/das-kit.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gFolder" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD978"/><stop offset="1" stop-color="#F4B63E"/></linearGradient>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC4FF"/><stop offset="1" stop-color="#C8E6FF"/></linearGradient>
+    <linearGradient id="gStart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AC8FF"/><stop offset="1" stop-color="#2F7BF5"/></linearGradient>
+    <linearGradient id="gDas" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9C8EFF"/><stop offset="1" stop-color="#6B5BF0"/></linearGradient>
+  </defs>
+</svg>
+
+<div id="stage" aria-label="Das demo animation" role="img">
+  <div id="camera"></div>
+  <div id="caption"><div class="logo"></div><b>Das</b><span>your PC, on command</span></div>
+  <div id="title"></div>
+</div>
+
+<div id="controls" role="toolbar" aria-label="Scenes">
+  <button data-play="1">Organise the desktop</button>
+  <button data-play="2">Open a page</button>
+  <button data-play="3">Play a song</button>
+  <span class="sep"></span>
+  <button data-play="all">Play all</button>
+  <button data-play="again">Replay</button>
+</div>
+
+<script src="kit/das-kit.js"></script>
+<script>
+"use strict";
+async function scene1(ctx){
+  reset();
+  const desk = buildDesktop(false);
+  camera.append(desk.el);
+  const das = buildDas();
+  camera.append(das.el); place(das, DAS_AT); das.frame.style.opacity = 0;
+  setCam({x: -40, y: -22, s: 1.05});
+  await titleCard(ctx, "A messy desktop. One sentence.", "Organise");
+  camTo({x: 0, y: 0, s: 1}, 2600, E.gentle);
+  await ctx.wait(1500);
+  showRunning(desk, "das");
+  await openWin(das);
+  await ctx.wait(300);
+  await focusOn(das.frame, 1.6, 1400);
+
+  const PROMPT = "Clean up my desktop: sort the files into folders, then check what’s left";
+  await typeInto(ctx, das, PROMPT);
+  await ctx.wait(450);
+  await send(ctx, das);
+  setState(das, "Thinking", "accent");
+  const msg = botMessage(das, "Thinking…");
+  await ctx.wait(700);
+  msg.status("This looks like several steps -- planning it");
+  await ctx.wait(500);
+  const card = taskCard(PROMPT);
+  msg.insert(card.el);
+  await fadeIn(card.el, 480);
+  await focusOn(card.el, 2.05, 1200, E.inOut, {x: 0, y: 40});
+  await ctx.wait(700);
+  card.plan("Planned by Ollama · qwen3.5:9b · following files", [
+    "See what is on the Desktop",
+    "Sort the files into folders by type",
+    "Check what is left on the Desktop",
+  ]);
+  await ctx.wait(1500);
+  card.badge("Running", "accent");
+  card.run(0, "list_directory");
+  await ctx.wait(1000);
+  card.done(0, "list_directory · verified");
+  await ctx.wait(350);
+  card.run(1, "organise_folder");
+  await ctx.wait(600);
+
+  // Pull back to watch the desktop change.
+  await home(1400);
+  await organise(ctx, desk);
+  await ctx.wait(300);
+  await focusOn(card.el, 1.85, 1300, E.inOut, {x: 0, y: 30});
+  card.done(1, "organise_folder · verified");
+  await ctx.wait(400);
+  card.run(2, "list_directory");
+  await ctx.wait(900);
+  card.done(2, "list_directory · verified");
+  await ctx.wait(350);
+  card.badge("Done", "success");
+  card.showSave();
+  setState(das, "Ready", "success");
+  await ctx.wait(250);
+  focusOn(das.frame, 1.6, 1200);
+  await finishMessage(msg,
+    "Your desktop is tidy. I moved 16 files into Archives, Audio, Documents, Images and Video. The 4 app shortcuts matched no type, so they stay on the desktop.",
+    "qwen3.5:9b · multi-step task · 21.4s");
+  await ctx.wait(2400);
+  await home(1600);
+  await caption(ctx, true);
+  await ctx.wait(3000);
+}
+
+const REPO_PAGE = `<div class="page gh">
+  <div class="top"><span class="hb">${I.menu}</span><span class="crumb">microsoft / <b>playwright</b></span>
+    <span class="srch">${I.search}Type / to search</span><span class="hb">${I.bell}</span><span class="me"></span></div>
+  <div class="repo">${I.book.replace("<svg", '<svg style="width:18px;height:18px;color:#8D96A0"')}<a>microsoft</a><span style="color:#8D96A0">/</span><a><b>playwright</b></a><span class="pub">Public</span>
+    <div class="rb"><span>${I.eye}Watch</span><span>${I.fork}Fork</span><span data-ref="button &quot;Star&quot; [not pressed]" data-align="right">${I.star}Star</span></div></div>
+  <div class="tabs"><span class="on" data-ref="tab &quot;Code&quot; [selected]">Code</span><span>Issues</span><span>Pull requests</span><span>Actions</span><span>Security</span><span>Insights</span></div>
+  <div class="body">
+    <div>
+      <div class="bar1"><span class="btn" data-ref="button &quot;main branch&quot;">main ${I.down.replace("<svg", '<svg style="width:11px;height:11px"')}</span><span class="btn">Go to file</span><span class="grow"></span><span class="btn" style="background:#238636;border-color:#2EA043">Code</span></div>
+      <div class="files"><div class="fh"><i></i><span>Latest commit</span></div>
+        <div class="fr">${I.folderS}<span class="n">.github</span><span class="m"></span></div>
+        <div class="fr">${I.folderS}<span class="n">browser_patches</span><span class="m"></span></div>
+        <div class="fr">${I.folderS}<span class="n">docs</span><span class="m"></span></div>
+        <div class="fr">${I.folderS}<span class="n">examples</span><span class="m"></span></div>
+        <div class="fr">${I.folderS}<span class="n">packages</span><span class="m"></span></div>
+        <div class="fr">${I.folderS}<span class="n">tests</span><span class="m"></span></div>
+        <div class="fr">${I.fileS}<span class="n">README.md</span><span class="m"></span></div>
+        <div class="fr">${I.fileS}<span class="n">package.json</span><span class="m"></span></div>
+      </div>
+    </div>
+    <aside>
+      <h4>About</h4>
+      <p>Playwright is a framework for Web Testing and Automation.</p>
+      <span class="lk">${I.link}playwright.dev</span>
+      <div class="rel"><h4><a class="relink" data-ref="link &quot;Releases&quot;">Releases</a></h4>
+        <div class="tag">${I.tag}<b>v1.62.0</b><span class="latest">Latest</span></div>
+        <div class="ln" style="width:60%"></div></div>
+    </aside>
+  </div></div>`;
+const RELEASES_PAGE = `<div class="page gh">
+  <div class="top"><span class="hb">${I.menu}</span><span class="crumb">microsoft / <b>playwright</b></span>
+    <span class="srch">${I.search}Type / to search</span><span class="hb">${I.bell}</span><span class="me"></span></div>
+  <div class="rp">
+    <div class="hdr"><div class="seg"><span class="on">Releases</span><span>Tags</span></div><span class="grow"></span><span class="btn">${I.search.replace("<svg", '<svg style="width:12px;height:12px"')}Find a release</span></div>
+    <div class="rcard"><div class="rl"><span>${I.tag}v1.62.0</span><span>${I.clock}Latest release</span></div>
+      <div class="rr"><h3>v1.62.0 <span class="latest">Latest</span></h3><h5>Highlights</h5>
+        <div class="ln" style="width:86%"></div><div class="ln" style="width:72%"></div><div class="ln" style="width:80%"></div>
+        <h5>Browser versions</h5><div class="ln" style="width:42%"></div><div class="ln" style="width:38%"></div></div></div>
+    <div class="rcard"><div class="rl"><span>${I.tag}v1.61.1</span></div>
+      <div class="rr"><h3 style="font-size:19px">v1.61.1</h3><div class="ln" style="width:64%;margin-top:12px"></div><div class="ln" style="width:50%"></div></div></div>
+  </div></div>`;
+
+async function scene2(ctx){
+  reset();
+  const desk = buildDesktop(true);
+  camera.append(desk.el);
+  const browser = buildBrowser();
+  camera.append(browser.el); place(browser, BROWSER_AT); browser.frame.style.opacity = 0;
+  const das = buildDas();
+  camera.append(das.el); place(das, DAS_AT);
+  showRunning(desk, "das");
+  setCam({x: -40, y: -22, s: 1.05});
+  await titleCard(ctx, "Name a page. It finds the way.", "Open a page");
+  await focusOn(das.frame, 1.6, 1800, E.gentle);
+
+  const PROMPT = "Open the Playwright repo on GitHub and go to its releases";
+  await typeInto(ctx, das, PROMPT);
+  await ctx.wait(450);
+  await send(ctx, das);
+  setState(das, "Thinking", "accent");
+  const msg = botMessage(das, "Thinking…");
+  await ctx.wait(700);
+  msg.status("A job on the web -- doing it in the browser");
+  await ctx.wait(600);
+  const panel = h(`<div class="steps">
+      <div class="shead">${I.steps}<span class="sh">Working · 1 skill so far</span></div>
+      <div class="sbox"><div class="trow"><span class="spin"></span><b class="tn">Browser do</b>
+        <span class="targs">goal='open the Playwright repo on GitHub and go to its releases'</span><span class="ttime"></span><span class="tchev"></span></div></div>
+    </div>`);
+  msg.insert(panel);
+  msg.status("Using browser do…");
+  await fadeIn(panel, 420);
+  await ctx.wait(700);
+
+  // To the browser: Das's navigator goes to the repo, reads the page, clicks.
+  home(1400);
+  await ctx.wait(500);
+  showRunning(desk, "browser");
+  await openWin(browser, 600);
+  await ctx.wait(500);
+  await focusOn(browser.frame, 2.0, 1300);
+  const ut = browser.q(".ut");
+  if (!RM) for (const ch of "https://github.com/microsoft/playwright"){ ut.textContent += ch; await ctx.wait(22); }
+  const repo = await loadPage(browser, "https://github.com/microsoft/playwright", "microsoft/playwright", REPO_PAGE, ctx);
+  await ctx.wait(700);
+
+  // How it sees the page: every control, by role and name.
+  const refs = [...repo.querySelectorAll("[data-ref]")];
+  const tags = refs.map((el, i) => {
+    const r = localRect(el, browser.page);
+    const tag = h(`<span class="ref"></span>`);
+    tag.textContent = `e${i + 3} ${el.dataset.ref.replace(/&quot;/g, '"')}`;
+    browser.page.append(tag);
+    tag.style.left = (el.dataset.align === "right" ? r.x + r.w - tag.offsetWidth : r.x) + "px";
+    tag.style.top = (r.y - 17) + "px";
+    anim(tag, [{opacity: 0, transform: "translateY(4px)"}, {opacity: 1, transform: "none"}], 320, E.out, i * 45);
+    return {tag, el};
+  });
+  await ctx.wait(1500);
+  const target = repo.querySelector(".relink");
+  const tr = localRect(target, browser.page);
+  const ring = h(`<span class="ring"></span>`);
+  Object.assign(ring.style, {left: tr.x - 6 + "px", top: tr.y - 4 + "px", width: tr.w + 12 + "px", height: tr.h + 8 + "px"});
+  browser.page.append(ring);
+  tags.forEach(t => { if (t.el !== target) anim(t.tag, [{opacity: 1}, {opacity: 0}], 300); });
+  await anim(ring, [{opacity: 0, transform: "scale(1.25)"}, {opacity: 1, transform: "none"}], 420, E.out);
+  await ctx.wait(500);
+  await anim(ring, [{transform: "scale(1)"}, {transform: "scale(.94)"}, {transform: "scale(1)"}], 260, E.gentle);
+  tags.forEach(t => t.tag.remove());
+  anim(ring, [{opacity: 1}, {opacity: 0}], 300).then(() => ring.remove());
+  await loadPage(browser, "https://github.com/microsoft/playwright/releases", "Releases · microsoft/playwright", RELEASES_PAGE, ctx, true);
+  await ctx.wait(1300);
+
+  // Back in Das: the skill reports, and the reply is its result.
+  await focusOn(das.frame, 1.6, 1400);
+  const row = panel.querySelector(".trow");
+  row.querySelector(".spin").outerHTML = `<span class="ok">${I.check}</span>`;
+  row.querySelector(".tn").textContent = "Browser do  ·  2 steps inside";
+  row.querySelector(".ttime").textContent = "18.6s";
+  row.querySelector(".tchev").innerHTML = I.down;
+  await ctx.wait(450);
+  const box = panel.querySelector(".sbox");
+  await anim(box, [{opacity: 1}, {opacity: 0}], 220, E.in);
+  box.style.display = "none";
+  panel.querySelector(".sh").textContent = "Used 1 skill · 18.6s";
+  setState(das, "Ready", "success");
+  await finishMessage(msg, "The Releases page of microsoft/playwright is open.", "qwen3.5:9b · done in the browser · 18.6s");
+  await ctx.wait(900);
+
+  // Every step is a click away.
+  const mouse = cursor();
+  const head = panel.querySelector(".shead");
+  const hc = centre(head);
+  await mouse.show({x: hc.x + 120, y: hc.y + 120});
+  await mouse.to({x: hc.x - 10, y: hc.y - 2}, 800);
+  await mouse.click();
+  box.style.display = ""; box.style.opacity = 1;
+  await fadeIn(box, 380, 0, -4);
+  await ctx.wait(350);
+  const chev = row.querySelector(".tchev"), cc = centre(chev);
+  await mouse.to({x: cc.x - 2, y: cc.y - 2}, 700);
+  await mouse.click();
+  chev.innerHTML = I.right;
+  const body = h(`<div class="tbody"><div class="tres">The Releases page of microsoft/playwright is open.</div></div>`);
+  [["Web: go", "url='https://github.com/microsoft/playwright'", "2.4s"],
+   ["Web: click", "target='Releases'", "1.1s"]].forEach(([n, a, t]) => {
+    const r = h(`<div class="trow"><span class="ok">${I.check}</span><b></b><span class="targs"></span><span class="ttime"></span><span class="tchev">${I.down}</span></div>`);
+    r.querySelector("b").textContent = n; r.querySelector(".targs").textContent = a; r.querySelector(".ttime").textContent = t;
+    body.append(r);
+  });
+  box.append(body);
+  body.querySelectorAll(".trow, .tres").forEach((el, i) => fadeIn(el, 380, 80 + i * 110, 4));
+  await fadeIn(body, 380, 0, -4);
+  mouse.hide();
+  await focusOn(box, 2.0, 1100);
+  await ctx.wait(2300);
+  await home(1600);
+  await caption(ctx, true);
+  await ctx.wait(3000);
+}
+
+// ---------------------------------------------------------------------
+// 3. Playing a song
+// ---------------------------------------------------------------------
+async function scene3(ctx){
+  reset();
+  const desk = buildDesktop(true);
+  camera.append(desk.el);
+  const browser = buildBrowser();
+  camera.append(browser.el); place(browser, BROWSER_AT); browser.frame.style.opacity = 0;
+  const das = buildDas();
+  camera.append(das.el); place(das, DAS_AT);
+  const vol = h(`<div class="vol">${I.speaker}<div class="vtrack"><div class="vfill"></div><div class="vknob"></div></div><span class="vnum">60</span></div>`);
+  camera.append(vol);
+  showRunning(desk, "das");
+  setCam({x: -40, y: -22, s: 1.05});
+  await titleCard(ctx, "Name a song. Hear it.", "Play music");
+  await focusOn(das.frame, 1.6, 1800, E.gentle);
+
+  const PROMPT = "Play Loser by Tame Impala on YouTube and turn the volume down a bit";
+  await typeInto(ctx, das, PROMPT);
+  await ctx.wait(450);
+  await send(ctx, das);
+  setState(das, "Thinking", "accent");
+  const msg = botMessage(das, "Thinking…");
+  await ctx.wait(700);
+  msg.status("This looks like several steps -- planning it");
+  await ctx.wait(500);
+  const card = taskCard(PROMPT);
+  msg.insert(card.el);
+  await fadeIn(card.el, 480);
+  await focusOn(card.el, 2.05, 1200, E.inOut, {x: 0, y: 20});
+  await ctx.wait(600);
+  card.plan("Planned by Ollama · qwen3.5:9b · following media", [
+    "Play Loser by Tame Impala on YouTube",
+    "Turn the volume down a bit",
+  ]);
+  await ctx.wait(1400);
+  card.badge("Running", "accent");
+  card.run(0, "play_music");
+  await ctx.wait(700);
+
+  home(1400);
+  await ctx.wait(500);
+  showRunning(desk, "browser");
+  await openWin(browser, 600);
+  const page = await loadPage(browser, "https://www.youtube.com/watch?v=…", "Tame Impala - Loser", VIDEO_PAGE, ctx);
+  const bar = page.querySelector(".prog i"), tm = page.querySelector(".tm");
+  anim(bar, [{width: "0%"}, {width: "9%"}], 20000, "linear");
+  let sec = 1;
+  const tick = () => { if (!page.isConnected) return; sec++; tm.textContent = `0:${String(sec).padStart(2, "0")} / 3:51`; later(1000 / SPEED, tick); };
+  later(1000 / SPEED, tick);
+  await focusOn(browser.frame, 2.0, 1300);
+  await ctx.wait(1900);
+  await home(1300);
+  card.done(0, "play_music · verified");
+  await ctx.wait(500);
+  card.run(1, "volume_down");
+  await ctx.wait(300);
+
+  // The volume, lowered the way the keys would: five steps down.
+  await anim(vol, [{opacity: 0, transform: "translateY(10px)"}, {opacity: 1, transform: "none"}], 380, E.out);
+  const fill = vol.querySelector(".vfill"), knob = vol.querySelector(".vknob"), num = vol.querySelector(".vnum");
+  const setVol = v => { fill.style.width = v + "%"; knob.style.left = v + "%"; num.textContent = v; };
+  setVol(60);
+  for (let v = 58; v >= 50; v -= 2){ await ctx.wait(140); setVol(v); }
+  vol.querySelector("svg").outerHTML = I.speakerLow;
+  await ctx.wait(1100);
+  anim(vol, [{opacity: 1}, {opacity: 0, transform: "translateY(6px)"}], 360, E.in);
+  await ctx.wait(300);
+
+  await focusOn(card.el, 1.85, 1300, E.inOut, {x: 0, y: 30});
+  card.done(1, "volume_down · unverified");
+  await ctx.wait(400);
+  card.badge("Done", "success");
+  card.showSave();
+  setState(das, "Ready", "success");
+  await ctx.wait(250);
+  focusOn(das.frame, 1.6, 1200);
+  await finishMessage(msg, "Playing Loser by Tame Impala on YouTube. Volume decreased.", "qwen3.5:9b · multi-step task · 16.2s");
+  await ctx.wait(2200);
+  await home(1600);
+  await caption(ctx, true);
+  await ctx.wait(3200);
+}
+
+// =====================================================================
+// PLAYBACK AND CONTROLS
+// =====================================================================
+const SCENES = {1: scene1, 2: scene2, 3: scene3};
+let last = Q.get("scene") || "all";
+async function play(which){
+  last = which;
+  const id = ++RUN, ctx = ctxFor(id);
+  document.querySelectorAll("#controls button[data-play]").forEach(b => b.classList.toggle("on", b.dataset.play === which));
+  const list = which === "all" ? [1, 2, 3] : [Number(which)];
+  window.__done = false;
+  try { for (const n of list) await SCENES[n](ctx); if (id === RUN) window.__done = true; }
+  catch (e) { if (!(e instanceof Cancelled)) console.error(e); }
+}
+function fit(){
+  const s = Math.min(innerWidth / 1600, innerHeight / 900);
+  stage.style.transform = `translate(-50%,-50%) scale(${s})`;
+}
+addEventListener("resize", fit); fit();
+document.querySelector("#caption .logo").innerHTML = SPARK;
+document.getElementById("controls").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  play(b.dataset.play === "again" ? last : b.dataset.play);
+});
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  if ("123".includes(k) && k) play(k);
+  else if (k === "a") play("all");
+  else if (k === "r") play(last);
+  else if (k === "f") (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+});
+if (Q.has("clean") || RENDER) document.body.classList.add("clean");
+let idle;
+const wake = () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); };
+addEventListener("mousemove", wake); wake();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => play(last));
+</script>
+</body>
+</html>

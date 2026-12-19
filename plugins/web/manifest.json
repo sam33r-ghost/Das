@@ -1,0 +1,12 @@
+{
+  "id": "web",
+  "name": "Web Search",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "description": "Searches the web and reads pages without opening a browser window -- the quick way to look up a fact, a price or the news before answering.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["network"],
+  "entry": "plugin.py",
+  "tags": ["official", "research"]
+}

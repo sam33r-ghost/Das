@@ -1,0 +1,11 @@
+{
+  "id": "browser",
+  "name": "Browser",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "description": "Drives the user's own Brave in a tab of its own in the background, with their logins and extensions, without switching to it. Navigation, search, reading a page, and clicking things by number.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["browser", "network", "subprocess"],
+  "entry": "plugin.py"
+}

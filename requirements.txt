@@ -1,0 +1,191 @@
+# ==============================================================================
+# Das / Assistant -- Python dependencies
+# ==============================================================================
+# Windows only. Every capability below (pywin32, WinRT, uiautomation, the
+# media keys, the Settings deep links) is a Windows interface, so there is no
+# Linux/macOS story and no platform markers to write.
+#
+#   python -m pip install --upgrade pip
+#   pip install -r requirements.txt
+#   playwright install chromium
+#
+# Then, if you want a free local brain, Ollama (a separate download from
+# ollama.com, not a pip package) and a model -- or pick it on the Models page:
+#   ollama pull qwen3.5:4b
+# With a cloud brain instead (ChatGPT, Claude, Gemini, OpenRouter, Groq...),
+# Ollama is not needed at all.
+#
+# The Kokoro voice is NOT installed by this file. It needs four extra commands
+# and two over-strict version checks worked around -- see THE VOICE below.
+# Windows' own voice works with nothing extra, and Piper and Edge are one pip
+# each.
+#
+# ------------------------------------------------------------------------------
+# PYTHON VERSION: 3.13.x -- the version everything here is tested on.
+# ------------------------------------------------------------------------------
+# Install INTO THE PROJECT'S VENV (README, step 2). On Windows the plain
+# `python` is usually the newest Python installed, not the venv's, and pip then
+# installs into that one instead.
+#
+# This file also installs on Python 3.14 now that audio uses sounddevice
+# rather than PyAudio, but Das has not been tested there. On 3.12 you get
+# kokoro 0.9.x and rapidocr 1.4.x instead of the versions this code was written
+# against, which is API drift you would be debugging rather than using.
+#
+# Verified working set, Python 3.13.9 on Windows 11:
+#   PyQt6 6.11.0 · faster-whisper 1.2.1 · ctranslate2 4.8.2 · numpy 2.5.2
+#   sounddevice 0.5.6 · rapidocr-onnxruntime 1.2.3 · anthropic 1.13.0
+#   keyring 25.7.0 · kokoro 0.7.16 · misaki 0.7.16 · torch 2.14.1 · spacy 3.8.16
+#   playwright 1.62.0 · pywin32 312 · uiautomation 2.0.29 · winrt-runtime 3.2.1
+# ==============================================================================
+
+
+# ------------------------------------------------------------------------------
+# Core UI & local AI stack
+# ------------------------------------------------------------------------------
+PyQt6                     # the window: chat, skills, community, teach, models, settings
+faster-whisper            # speech recognition, on CTranslate2
+soundfile                 # writes/reads the audio Kokoro produces
+numpy
+sounddevice               # microphone in, speaker out. Ships PortAudio pre-built, so it
+                          # installs on any Python version -- PyAudio, used before, had to
+                          # be compiled (with Microsoft C++ Build Tools) on any Python it
+                          # had no wheel for, which is how installing on 3.14 failed.
+
+
+# ------------------------------------------------------------------------------
+# THE VOICE (Kokoro TTS) -- install separately, AFTER everything else
+# ------------------------------------------------------------------------------
+# kokoro is deliberately absent from this file. Two of its packages declare
+# themselves incompatible with Python 3.13, and neither really is:
+#
+#   kokoro 0.7.16   pins `numpy==1.26.4`, which has no 3.13 wheel, so pip tries
+#                   to build numpy from source and dies asking for Microsoft
+#                   Visual C++ Build Tools. Its whole numpy surface is np.pi,
+#                   np.float32, np.sqrt and tensor.numpy(), unchanged in 2.x.
+#   misaki >=0.7.5  (its text front end; kokoro needs >=0.7.16) all claim
+#                   Requires-Python <3.13. It is pure Python, and its one heavy
+#                   dependency, spaCy, ships 3.13 wheels.
+#
+# So skip both checks and supply the dependencies by hand, IN THE VENV:
+#
+#     pip install --no-deps "kokoro==0.7.16"
+#     pip install torch transformers loguru regex espeakng-loader num2words phonemizer-fork "spacy>=3.8,<3.9"
+#     pip install --no-deps --ignore-requires-python "misaki==0.7.16"
+#     python -m spacy download en_core_web_sm
+#
+# Do NOT use `pip install "misaki[en]"` on 3.13: it silently picks misaki 0.7.4,
+# older than kokoro accepts, and its optional spacy-curated-transformers drags
+# the resolver into a spaCy 4 pre-release that has to be compiled. That package
+# only serves a large spaCy model kokoro does not use, so it is left out.
+#
+# The first time Kokoro speaks it downloads its voice model (~330 MB) from
+# Hugging Face. `pip check` will afterwards report kokoro wanting
+# numpy==1.26.4. Ignore it.
+# (kokoro 0.9.x drops the numpy pin but caps Python at <3.13 itself.)
+#
+# torch from PyPI is CPU-only on Windows, which is fine for Kokoro. For the GPU
+# build instead:
+#     pip install torch --index-url https://download.pytorch.org/whl/cu128
+#
+# OTHER VOICES -- pick one on Models > Voice; each is optional:
+#   Windows voice   nothing to install (uses pywin32, below). Instant, robotic.
+#   Piper           pip install piper-tts   offline, natural, fast on any CPU;
+#                                           downloads one ~60 MB voice on first use
+#   Edge voices     pip install edge-tts    very natural, free, needs the internet
+#   OpenAI voices   nothing to install; needs an OpenAI key
+#
+# Speech recognition likewise: local Whisper (above, five sizes from tiny on any
+# CPU to large-v3-turbo on a GPU), or OpenAI / Groq / Gemini in the cloud.
+
+
+# ------------------------------------------------------------------------------
+# Screen capture, OCR & vision
+# ------------------------------------------------------------------------------
+Pillow
+mss                       # fast primary-monitor grabs
+rapidocr-onnxruntime      # OCR engine: pip-only, no system binary to install
+# pytesseract             # alternative OCR (also needs the Tesseract binary on PATH)
+# easyocr                 # alternative OCR (heavy; pulls in torch)
+
+
+# ------------------------------------------------------------------------------
+# OS / desktop automation
+# ------------------------------------------------------------------------------
+pyautogui                 # clicks, keystrokes, typing into the focused window
+pygetwindow
+uiautomation              # the accessibility tree: how native apps are read and clicked
+keyboard                  # the global hold-to-talk hotkey
+psutil                    # finding and ending processes (browser restarts)
+plyer                     # desktop notifications
+send2trash                # deletes go to the recycle bin, never rm -rf
+
+
+# ------------------------------------------------------------------------------
+# Windows integration (the reliable path)
+# ------------------------------------------------------------------------------
+# Windows publishes proper interfaces for most of what used to be done by
+# driving its UI. These are what make launching an app, reading what is playing
+# and opening a settings page exact instead of approximate.
+pywin32                   # Shell.Application: enumerates every installed app
+winrt-runtime             # WinRT projection runtime
+winrt-Windows.Media.Control        # SMTC: what is playing, and controlling it
+winrt-Windows.Foundation           # required by the projections above
+winrt-Windows.Foundation.Collections
+
+
+# ------------------------------------------------------------------------------
+# Recording what you do
+# ------------------------------------------------------------------------------
+pynput                    # hooks the real mouse and keyboard, ONLY while recording
+
+
+# ------------------------------------------------------------------------------
+# Browser automation
+# ------------------------------------------------------------------------------
+playwright                # after installing:  playwright install chromium
+beautifulsoup4
+requests
+
+
+# ------------------------------------------------------------------------------
+# Language models -- any of them, for any role
+# ------------------------------------------------------------------------------
+# Ollama, LM Studio, OpenAI, Gemini, OpenRouter, Groq, DeepSeek, Mistral, xAI and
+# Together are all spoken to over plain HTTPS with requests (above), so they
+# need no SDK. Claude goes through Anthropic's official SDK.
+anthropic                 # Claude (only imported when a role uses Claude)
+keyring                   # keeps API keys in Windows Credential Manager, not in a file
+#
+# truststore is not optional on a machine behind a TLS-inspecting proxy:
+# without it every HTTPS call to a cloud model fails certificate verification
+# and looks like a dead endpoint rather than an SSL problem.
+truststore
+
+
+# ------------------------------------------------------------------------------
+# OPTIONAL -- face-unlock lock screen (reference/login.py)
+# ------------------------------------------------------------------------------
+# Not imported by the assistant itself. Only needed if you run the face-unlock
+# screen. Its models need tensorflow (~600 MB), which newer deepface releases
+# only install when asked for by name, hence the [tensorflow]. Skip this whole
+# block if you do not want the face unlock.
+deepface[tensorflow]
+opencv-python
+scipy                     # also a Kokoro dependency, so keep it either way
+
+
+# ------------------------------------------------------------------------------
+# OPTIONAL -- GPU Whisper
+# ------------------------------------------------------------------------------
+# faster-whisper runs on CTranslate2, which needs cuBLAS + cuDNN 9 DLLs and
+# does NOT borrow them from torch. If the first voice command throws
+# `cudnn64_9.dll` or `Library cublas64_12.dll is not found`:
+#
+#     pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+#
+# (about 1 GB). Das points Windows at their DLLs itself (models.expose_nvidia_
+# libraries). Measured on an RTX 3060 Laptop with small.en: 0.08 s per 5-second
+# clip on the GPU against 1.6 s on the CPU, using about 0.5 GB of graphics memory.
+# If Das falls back to the CPU anyway, Models > This PC says why.
+# Or set WHISPER_DEVICE = "cpu" and WHISPER_COMPUTE_TYPE = "int8" in controls.py.

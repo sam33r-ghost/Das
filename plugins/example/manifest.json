@@ -1,0 +1,11 @@
+{
+  "id": "example",
+  "name": "Example",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "description": "A working template showing every part of the plugin API. Copy this folder to start a new plugin.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["filesystem"],
+  "entry": "plugin.py"
+}

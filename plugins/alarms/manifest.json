@@ -1,0 +1,11 @@
+{
+  "id": "alarms",
+  "name": "Alarms and reminders",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "description": "Sets alarms, reminders and timers that Windows itself rings, with Snooze and Dismiss, even when Das is closed. Understands times the way people say them: 4 pm tomorrow, in 20 minutes, friday at 9.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["notifications", "subprocess"],
+  "entry": "plugin.py"
+}

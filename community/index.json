@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "about": "The Das community catalogue. To publish a plugin, open a pull request that adds an entry to this list -- see docs/COMMUNITY.md.",
+  "plugins": [
+    {
+      "id": "browser",
+      "name": "Browser",
+      "author": "Das",
+      "description": "Drives the user's own Brave in a separate window, with their logins and extensions. Navigation, search, reading a page, and clicking things by number.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/browser",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "tags": [
+        "web",
+        "automation"
+      ],
+      "permissions": [
+        "browser",
+        "network",
+        "subprocess"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/browser",
+      "official": true
+    },
+    {
+      "id": "code",
+      "name": "Code & Shell",
+      "author": "Das",
+      "description": "Writes and runs Python scripts, and runs single shell commands. The assistant's most capable tool for anything involving a loop, a calculation or many files at once.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/code",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "tags": [
+        "developer",
+        "files"
+      ],
+      "permissions": [
+        "filesystem",
+        "subprocess"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/code",
+      "official": true
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "author": "Das",
+      "description": "Automates native Windows applications: opens and focuses windows, maps what is clickable, and clicks or types into it by number. Falls back to reading the screen for apps that expose no accessibility tree.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/desktop",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "tags": [
+        "automation"
+      ],
+      "permissions": [
+        "accessibility",
+        "input",
+        "screen",
+        "subprocess"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/desktop",
+      "official": true
+    },
+    {
+      "id": "example",
+      "name": "Example",
+      "author": "Das",
+      "description": "A working template showing every part of the plugin API. Copy this folder to start a new plugin.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/example",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.2.0",
+      "tags": [
+        "developer",
+        "template"
+      ],
+      "permissions": [
+        "filesystem"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/example",
+      "official": true
+    },
+    {
+      "id": "files",
+      "name": "Files",
+      "author": "Das",
+      "description": "Read, write, move, copy, delete and search the user's files. Resolves names against their real Desktop, Downloads and Documents.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/files",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "tags": [
+        "files",
+        "productivity"
+      ],
+      "permissions": [
+        "filesystem"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/files",
+      "official": true
+    },
+    {
+      "id": "input",
+      "name": "Keyboard & Mouse",
+      "author": "Das",
+      "description": "Presses keys, types text, clicks and scrolls, and reads or sets the clipboard. What recordings of your own clicks and typing replay through, and the last resort when nothing higher-level fits.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/input",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.2.0",
+      "tags": [
+        "automation"
+      ],
+      "permissions": [
+        "input",
+        "screen"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/input",
+      "official": true
+    },
+    {
+      "id": "music",
+      "name": "Music",
+      "author": "Das",
+      "description": "Plays a named song by looking it up in a real catalogue and handing the result to a protocol handler, then confirms with the system what actually started playing.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/music",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "tags": [
+        "media"
+      ],
+      "permissions": [
+        "network",
+        "shell",
+        "media"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/music",
+      "official": true
+    },
+    {
+      "id": "web",
+      "name": "Web Search",
+      "author": "Das",
+      "description": "Searches the web and reads pages without opening a browser window -- the quick way to look up a fact, a price or the news before answering.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/web",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.2.0",
+      "tags": [
+        "research",
+        "web"
+      ],
+      "permissions": [
+        "network"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/web",
+      "official": true
+    },
+    {
+      "id": "windows",
+      "name": "Windows",
+      "author": "Das",
+      "description": "Launches installed apps by their real shell identifier, opens Settings pages directly, and reads and controls whatever is actually playing. Asks the operating system rather than driving its interface.",
+      "repo": "sam33r-ghost/Das",
+      "path": "plugins/windows",
+      "branch": "main",
+      "version": "1.0.0",
+      "minAppVersion": "0.1.0",
+      "tags": [
+        "system",
+        "media"
+      ],
+      "permissions": [
+        "shell",
+        "media",
+        "input"
+      ],
+      "homepage": "https://github.com/sam33r-ghost/Das/tree/main/plugins/windows",
+      "official": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "input",
+  "name": "Keyboard & Mouse",
+  "version": "1.0.0",
+  "minAppVersion": "0.2.0",
+  "description": "Presses keys, types text, clicks and scrolls, and reads or sets the clipboard. What recordings of your own clicks and typing replay through, and the last resort when nothing higher-level fits.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["input", "screen"],
+  "entry": "plugin.py",
+  "tags": ["official", "automation"]
+}

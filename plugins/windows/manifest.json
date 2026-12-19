@@ -1,0 +1,11 @@
+{
+  "id": "windows",
+  "name": "Windows",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "description": "Launches installed apps by their real shell identifier, opens Settings pages directly, and reads and controls whatever is actually playing. Asks the operating system rather than driving its interface.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["shell", "media", "input"],
+  "entry": "plugin.py"
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Video - VidTube</title>
+<!--
+  A video page built from the patterns real ones use and page readers miss:
+  a like button whose label is not its counter, a cookie banner, a modal share
+  dialog, comments that load only when scrolled to, a comment box that is a
+  placeholder until clicked, buttons that show only on hover, and a comment
+  widget inside an iframe. The title comes from ?t=, so any search "finds" it.
+-->
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;margin:0;background:#0f0f0f;color:#eee}
+header{display:flex;gap:12px;align-items:center;padding:10px 20px;background:#181818}
+header input{width:420px;padding:8px 14px;border-radius:20px;border:1px solid #333;background:#121212;color:#eee}
+main{width:900px;margin:20px auto}
+.player{height:480px;background:linear-gradient(135deg,#402060,#a04060);border-radius:12px}
+h1{font-size:20px}
+.row{display:flex;gap:10px;align-items:center}
+.pill{background:#272727;color:#eee;border:0;border-radius:18px;padding:8px 14px;cursor:pointer}
+.pill[aria-pressed=true]{background:#eee;color:#111}
+.spacer{height:900px}
+.comment{padding:10px 0;border-bottom:1px solid #222}
+.comment .reply{visibility:hidden}
+.comment:hover .reply{visibility:visible}
+#ph{cursor:text;color:#999;border-bottom:1px solid #444;padding:6px}
+.editor{border-bottom:2px solid #eee;padding:6px;min-height:20px}
+#cookies{position:fixed;bottom:0;left:0;right:0;background:#222;padding:16px;display:flex;gap:12px;z-index:5}
+[role=dialog]{position:fixed;top:30%;left:35%;background:#282828;padding:24px;border-radius:12px;z-index:10}
+</style></head>
+<body>
+<header><b>VidTube</b>
+  <form action="results.html"><input name="q" type="search" aria-label="Search" placeholder="Search"></form>
+  <button class="pill" aria-label="Sign in" onclick="location.href='login.html'">Sign in</button>
+</header>
+<main>
+  <div class="player" role="img" aria-label="video player"></div>
+  <h1 id="title">Video</h1>
+  <div class="row">
+    <b id="channel">Channel</b>
+    <button class="pill" id="subscribe" aria-pressed="false">Subscribe</button>
+    <span style="flex:1"></span>
+    <button class="pill" id="like" aria-pressed="false" aria-label="like this video along with 2,345 other people">2.3K</button>
+    <button class="pill" id="dislike" aria-pressed="false" aria-label="Dislike this video"></button>
+    <button class="pill" id="share">Share</button>
+    <button class="pill" id="save" aria-label="Save to playlist">Save</button>
+  </div>
+  <div class="spacer"></div>
+  <h2 id="comments-heading">Comments</h2>
+  <div id="comments"></div>
+</main>
+<div id="cookies" role="region" aria-label="Cookie consent">We use cookies.
+  <button id="accept">Accept all</button><button id="reject">Reject all</button></div>
+<script>
+const params = new URLSearchParams(location.search);
+const title = params.get('t') || 'Let Down - Radiohead';
+document.getElementById('title').textContent = title;
+document.title = title + ' - VidTube';
+document.getElementById('channel').textContent = (title.split(' - ')[1] || 'Channel');
+const stateKey = 'video:' + title;
+const saved = JSON.parse(localStorage.getItem(stateKey) || '{}');
+for (const id of ['like', 'dislike', 'subscribe']) {
+  const b = document.getElementById(id);
+  if (saved[id]) b.setAttribute('aria-pressed', 'true');
+  b.onclick = () => {
+    const on = b.getAttribute('aria-pressed') !== 'true';
+    b.setAttribute('aria-pressed', String(on));
+    if (id === 'subscribe') b.textContent = on ? 'Subscribed' : 'Subscribe';
+    saved[id] = on; localStorage.setItem(stateKey, JSON.stringify(saved));
+  };
+}
+if (localStorage.getItem('cookies')) document.getElementById('cookies').remove();
+for (const id of ['accept', 'reject']) document.getElementById(id).onclick = () => {
+  localStorage.setItem('cookies', id); document.getElementById('cookies').remove(); };
+document.getElementById('share').onclick = () => {
+  const d = document.createElement('div');
+  d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', 'Share');
+  d.innerHTML = '<p>Share this video</p><button id="copy">Copy link</button> <button id="close-share" aria-label="Close">X</button>';
+  document.body.appendChild(d);
+  d.querySelector('#close-share').onclick = () => d.remove();
+  d.querySelector('#copy').onclick = () => { d.querySelector('p').textContent = 'Link copied'; };
+};
+// Comments: built only when scrolled near, like YouTube's.
+new IntersectionObserver((seen, io) => {
+  if (!seen[0].isIntersecting) return; io.disconnect();
+  setTimeout(() => {
+    const posted = JSON.parse(localStorage.getItem('posted:' + title) || '[]');
+    document.getElementById('comments').innerHTML =
+      '<div id="box"><div id="ph" role="textbox" tabindex="0">Add a comment...</div></div>'
+      + posted.map(t => '<div class="comment mine">' + t + '</div>').join('')
+      + '<div class="comment">Still the best song on the album. <button class="reply">Reply</button></div>'
+      + '<div class="comment">Who is here in 2026? <button class="reply">Reply</button></div>'
+      + '<iframe id="widget" title="Live chat" style="width:600px;height:160px;border:1px solid #444" '
+      + 'src="widget.html"></iframe>';
+    document.getElementById('ph').onclick = () => {
+      document.getElementById('box').innerHTML =
+        '<div class="editor" contenteditable="true" role="textbox" aria-label="Add a comment..."></div>'
+        + '<button id="cancel">Cancel</button> <button id="send" disabled>Comment</button>';
+      const ed = document.querySelector('.editor'), send = document.getElementById('send');
+      ed.focus();
+      ed.oninput = () => { send.disabled = !ed.innerText.trim(); };
+      send.onclick = () => {
+        posted.push(ed.innerText.trim()); localStorage.setItem('posted:' + title, JSON.stringify(posted));
+        document.getElementById('box').insertAdjacentHTML('afterend', '<div class="comment mine">' + ed.innerText + '</div>');
+        ed.innerText = ''; send.disabled = true;
+      };
+    };
+  }, 300);
+}).observe(document.getElementById('comments-heading'));
+</script>
+</body></html>

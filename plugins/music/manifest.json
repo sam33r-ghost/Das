@@ -1,0 +1,11 @@
+{
+  "id": "music",
+  "name": "Music",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "description": "Plays a named song by looking it up in a real catalogue and handing the result to a protocol handler, then confirms with the system what actually started playing.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["network", "shell", "media"],
+  "entry": "plugin.py"
+}

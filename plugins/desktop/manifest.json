@@ -1,0 +1,11 @@
+{
+  "id": "desktop",
+  "name": "Desktop",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "description": "Automates native Windows applications: opens and focuses windows, maps what is clickable, and clicks or types into it by number. Falls back to reading the screen for apps that expose no accessibility tree.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["accessibility", "input", "screen", "subprocess"],
+  "entry": "plugin.py"
+}

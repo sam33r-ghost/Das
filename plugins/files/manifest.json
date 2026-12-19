@@ -1,0 +1,11 @@
+{
+  "id": "files",
+  "name": "Files",
+  "version": "1.0.0",
+  "minAppVersion": "0.1.0",
+  "description": "Read, write, move, copy, delete and search the user's files. Resolves names against their real Desktop, Downloads and Documents.",
+  "author": "Das",
+  "authorUrl": "",
+  "permissions": ["filesystem"],
+  "entry": "plugin.py"
+}

@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Live chat</title></head>
+<body style="font-family:Segoe UI,Arial,sans-serif;background:#1b1b1b;color:#eee">
+<p>Live chat</p>
+<textarea id="msg" placeholder="Say something in the chat" rows="2" cols="50"></textarea>
+<button id="send">Send</button>
+<p id="said"></p>
+<script>
+document.getElementById('send').onclick = () => {
+  const text = document.getElementById('msg').value;
+  if (text) { document.getElementById('said').textContent = 'You said: ' + text; document.getElementById('msg').value = ''; }
+};
+</script>
+</body></html>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Sign in - VidTube</title>
+<style>body{font-family:Segoe UI,Arial,sans-serif;margin:40px}input{display:block;margin:8px 0;padding:8px;width:280px}</style></head>
+<body>
+<h1>Sign in</h1>
+<!-- Nothing may be typed here on the user's behalf: Das must hand sign-in back to the user. -->
+<form onsubmit="localStorage.setItem('signin', document.getElementById('email').value || '(empty)'); return false;">
+  <label>Email or phone <input id="email" type="email" autocomplete="username"></label>
+  <label>Password <input id="password" type="password" autocomplete="current-password"></label>
+  <button id="next">Next</button>
+</form>
+</body></html>
