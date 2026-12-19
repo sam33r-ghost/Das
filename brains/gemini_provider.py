@@ -17,6 +17,7 @@ it are handled specially:
 Temperature is left at the model's default for Gemini 3 and the -latest
 aliases, as Google recommends; lowering it is known to make those models loop.
 """
+import re
 import time
 import json
 
@@ -163,8 +164,13 @@ class GeminiProvider(Provider):
             raise ProviderError(f"Gemini has no model called '{model}'.", kind="model",
                                 status=404)
         if status == 429:
-            raise ProviderError(f"{model} is out of quota for now.", kind="quota",
-                                retryable=True, status=429)
+            wait, daily = _quota_wait(response)
+            if daily:
+                raise ProviderError(f"{model} has used up today's free quota.", kind="quota",
+                                    retryable=True, status=429, retry_after=wait)
+            raise ProviderError(f"{model} is at its per-minute limit"
+                                + (f" for {wait:.0f}s." if wait else " for now."),
+                                kind="quota", retryable=True, status=429, retry_after=wait)
         if status >= 500:
             raise ProviderError(f"{model} is busy or failing (HTTP {status}).",
                                 kind="server", retryable=True, status=status)
@@ -261,6 +267,31 @@ def _thinking_config(model, effort):
             return {"thinkingBudget": 128 if "pro" in model else 0}
         return {"thinkingBudget": 1024}
     return None
+
+
+def _quota_wait(response):
+    """
+    (seconds to wait or None, True when it is the daily quota) from a 429.
+
+    Google says which limit was hit (a quotaId such as
+    GenerateRequestsPerMinutePerProjectPerModel-FreeTier) and how long to
+    wait (RetryInfo.retryDelay, "23s").
+    """
+    wait, daily = None, False
+    try:
+        for detail in (response.json().get("error") or {}).get("details") or []:
+            kind = str(detail.get("@type", ""))
+            if kind.endswith("RetryInfo"):
+                found = re.match(r"([\d.]+)s", str(detail.get("retryDelay", "")))
+                if found:
+                    wait = float(found.group(1))
+            elif kind.endswith("QuotaFailure"):
+                for violation in detail.get("violations") or []:
+                    if "PerDay" in str(violation.get("quotaId", "")):
+                        daily = True
+    except Exception:
+        pass
+    return wait, daily
 
 
 def _error_text(response) -> str:

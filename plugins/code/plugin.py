@@ -114,6 +114,31 @@ def _normalise_code(code) -> str:
     return textwrap.dedent(code).strip() + "\n"
 
 
+# A user folder written by name at the start of a string: 'Desktop/notes.txt',
+# '~/Documents/x', '/Downloads/y' -- or 'Desktop' alone as the first piece of a
+# join: os.path.join('Desktop', 'notes.txt'), Path('Desktop') / 'notes.txt'.
+_NAMED_FOLDER = re.compile(
+    r"""(?P<quote>['"])(?:~?[\\/]+)?(?P<name>desktop|documents|downloads)"""
+    r"""(?:(?=[\\/])|(?P=quote)(?=\s*,|\s*\)\s*/))""", re.IGNORECASE)
+
+
+def _named_folders(body, folders) -> str:
+    """
+    The user's folders, written by name, made into their real paths.
+
+    The file skills take 'Desktop/notes.txt' -- so the model writes it in its
+    scripts too, where it meant Desktop/Desktop/notes.txt, because a script
+    runs IN the desktop. Every time, the script failed with FileNotFoundError,
+    and a small model asked to fix it wrote the same path again.
+    """
+    def real(match):
+        quote, whole = match.group("quote"), match.group(0)
+        path = folders[match.group("name").lower()].replace("\\", "/")
+        # 'Desktop' alone was matched with its closing quote; 'Desktop/x' without.
+        return quote + path + (quote if whole.endswith(quote) and len(whole) > 1 else "")
+    return _NAMED_FOLDER.sub(real, body)
+
+
 def _clip(text, limit=None) -> str:
     limit = int(limit or getattr(_app.settings, "PYTHON_SCRIPT_MAX_OUTPUT", 6000))
     text = text or ""
@@ -200,6 +225,7 @@ def run_python_script(code: str, timeout: int = 0, working_dir: str = "") -> str
                 f"(line {e.lineno}).{pointer}\nFix that line and send the whole "
                 f"script again.")
 
+    body = _named_folders(body, _folders())
     preamble = _PREAMBLE.format(**_folders())
     offset = preamble.count("\n")
 
@@ -259,8 +285,15 @@ def run_python_script(code: str, timeout: int = 0, working_dir: str = "") -> str
             lambda m: f"{m.group(1)}{max(1, int(m.group(2)) - offset)}",
             stderr)
     detail = "\n".join(part for part in (stdout, stderr) if part)
+    hint = ""
+    if "FileNotFoundError" in stderr or "No such file or directory" in stderr:
+        # 'Desktop/notes.txt' from a script that already runs IN the Desktop:
+        # the commonest failure of a model-written script, and a one-line fix.
+        hint = (f"\nThe script runs in {cwd}. Build paths from the DESKTOP, DOCUMENTS, "
+                f"DOWNLOADS and HOME variables, e.g. os.path.join(DESKTOP, 'notes.txt'), "
+                f"instead of writing 'Desktop/...' by hand.")
     return (f"The script failed after {elapsed:.1f}s (exit {code_returned}). Read "
-            f"the error, fix the code and run it again:\n{_clip(detail)}\n"
+            f"the error, fix the code and run it again:\n{_clip(detail)}{hint}\n"
             f"[the failing script was kept at {path}]")
 
 

@@ -82,6 +82,10 @@ plugins/*/.installed.json
 # testbench run reports (python -m testbench)
 testbench/reports/
 
+# the manual: the PDF goes in a GitHub release, not the repo; its build source stays local
+docs/Das-Manual.pdf
+docs/manual/
+
 # the Das.exe launcher: build output (launcher/build.py makes both)
 /Das.exe
 /Setup.exe

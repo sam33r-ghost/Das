@@ -13,7 +13,8 @@ from testbench import sandbox  # noqa: F401  (isolation first, before anything o
 from testbench import report
 from brains import meter  # noqa: E402
 
-SUITES = ["browser", "windows", "alarms", "recorder", "navigator", "routing", "cost", "builder"]
+SUITES = ["browser", "windows", "alarms", "recorder", "navigator", "routing", "cost", "builder",
+          "tasks"]
 FAST = ["browser", "windows", "alarms"]
 
 
@@ -145,6 +146,11 @@ def main():
                     mark = "skip" if passed is None else ("ok  " if passed else "FAIL")
                     cost = (f", {models['calls']} model calls, {models['input'] + models['output']:,} tokens"
                             if models["calls"] else "")
+                    used = models.get("by_model") or {}
+                    if args.model and any(m != args.model.partition(":")[2] and m != args.model
+                                          for m in used):
+                        # A backup answered: this case did not test only the model asked for.
+                        cost += ", answered by " + ", ".join(f"{m} x{n}" for m, n in used.items())
                     print(f"   {mark} {name}" + (f"  [{attempt + 1}/{repeat}]" if repeat > 1 else "")
                           + f"  -- {str(detail)[:150]}  ({time.time() - started:.1f}s{cost})", flush=True)
                 suite["cases"].append(case)

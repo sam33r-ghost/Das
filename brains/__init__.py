@@ -264,6 +264,13 @@ _resting_lock = threading.Lock()
 def _rest(provider_id, model, error):
     seconds = float(getattr(controls, "FAILED_MODEL_REST_SECONDS", 180))
     if error.kind == "quota":
+        wait = getattr(error, "retry_after", None)
+        if wait and "today" not in error.message:
+            # A per-minute limit: back as soon as the provider says, so the
+            # next calls of a long task go to the model that was chosen.
+            with _resting_lock:
+                _resting[(provider_id, model)] = time.time() + min(float(wait) + 1, 120.0)
+            return
         seconds = max(seconds, 600.0)
     with _resting_lock:
         strikes = _strikes.get((provider_id, model), 0) + 1

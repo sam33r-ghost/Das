@@ -102,6 +102,22 @@ def _resolve(path, prefer_existing=True):
     if not text:
         return _BASES[0]
 
+    # "Desktop/price.txt", "/Desktop/price.txt", "~/Desktop/price.txt": a path
+    # that starts with one of the user's folders by name means that folder.
+    # Read literally, "/Desktop/x" is E:\Desktop\x -- the root of whatever drive
+    # Das runs from -- and "Desktop/x" is a Desktop folder inside the Desktop.
+    # Both were written by a model asked to save "on my desktop".
+    pieces = [p for p in re.split(r"[\\/]+", text) if p]
+    if pieces and not re.match(r"^[A-Za-z]:", text) and not text.startswith("\\\\"):
+        lead = pieces[0].lower()
+        if lead == "~":
+            pieces = pieces[1:]
+            base = _NAMED.get("home")
+            if base:
+                return os.path.normpath(os.path.join(base, *pieces)) if pieces else base
+        elif lead in _NAMED and lead != "home":
+            return os.path.normpath(os.path.join(_NAMED[lead], *pieces[1:]))
+
     expanded = _unpasted(os.path.expandvars(os.path.expanduser(text)))
 
     # "Downloads" means the Downloads folder, not a folder of that name
@@ -110,8 +126,23 @@ def _resolve(path, prefer_existing=True):
     if named:
         return named
 
-    if os.path.isabs(expanded):
-        return os.path.normpath(expanded)
+    # "\\x" with no drive is rooted, not relative: since Python 3.13 isabs()
+    # says False for it, and joining it to the Desktop kept only the drive.
+    if os.path.isabs(expanded) or re.match(r"^[\\/](?![\\/])", expanded):
+        absolute = os.path.normpath(expanded)
+        # "/Users/username/Desktop/x", "C:\Users\you\Desktop\x": a profile path
+        # made up by the model. When that folder does not exist, the folder it
+        # names -- the user's Desktop -- is what was meant.
+        segments = absolute.split(os.sep)
+        lowered = [s.lower() for s in segments]
+        if "users" in lowered:
+            at = lowered.index("users")
+            if at + 2 < len(segments) and lowered[at + 2] in _NAMED \
+                    and lowered[at + 2] != "home" \
+                    and not os.path.isdir(os.path.abspath(os.sep.join(segments[:at + 3]))):
+                return os.path.normpath(os.path.join(_NAMED[lowered[at + 2]],
+                                                     *segments[at + 3:]))
+        return os.path.abspath(absolute)
 
     # Deliberately NOT os.path.abspath: that resolves against the working
     # directory, which is the bug described at the top of this file.
@@ -226,7 +257,10 @@ def read_file(filename: str, max_chars: int = 5000) -> str:
     if len(content) >= limit and total > limit:
         return (content + f"\n\n[This is the first {limit} characters of "
                           f"{_size(total)}. The rest was not read.]")
-    return content
+    # Counted here, not by eye: asked "how many lines?", a model reading the
+    # text answered 2 for a file of 3.
+    lines = len(content.rstrip("\n").split("\n"))
+    return content.rstrip("\n") + f"\n\n[{lines} line{'s' if lines != 1 else ''}]"
 
 
 def search_files(keyword: str, search_path: str = "", limit: int = 25) -> str:
@@ -326,8 +360,17 @@ def append_to_file(filename: str, content: str) -> str:
         parent = os.path.dirname(path)
         if parent:
             os.makedirs(parent, exist_ok=True)
+        text = str(content)
+        # "Add the line 'charger'" to a file holding "passport" once made
+        # "passportcharger": what is added starts on a line of its own.
+        if text and not text.startswith(("\n", "\r")) and os.path.isfile(path) \
+                and os.path.getsize(path):
+            with open(path, "rb") as existing:
+                existing.seek(-1, os.SEEK_END)
+                if existing.read(1) not in (b"\n", b"\r"):
+                    text = "\n" + text
         with open(path, "a", encoding="utf-8") as handle:
-            handle.write(str(content))
+            handle.write(text)
     except PermissionError:
         return _app.fail(f"'{_short(path)}' could not be written -- Windows refused access.")
     except Exception as e:

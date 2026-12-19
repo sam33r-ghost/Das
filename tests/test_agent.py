@@ -460,9 +460,14 @@ class TurnTests(unittest.TestCase):
         registry.FUNCTIONS["run_task"] = tasks.run_task
         saved = tasks.TRACE_DIR
         tasks.TRACE_DIR = helpers.scratch("agent-traces")
-        planner = lambda *_: json.dumps({"steps": [  # noqa: E731
-            {"goal": "open notepad", "tool": "open_app", "args": {"name": "notepad"}},
-            {"goal": "type hello", "tool": "type_text", "args": {"text": "hello"}}]})
+        def planner(system, messages, tools, options):
+            # Each part is its own step, and its skill is chosen when it is reached.
+            text = messages[-1]["content"]
+            if "THIS STEP: Open notepad" in text:
+                return call("open_app", name="notepad")
+            self.assertIn("THIS STEP: Type hello", text)
+            self.assertIn("Opened notepad", text)          # what step 1 did is in view
+            return call("type_text", text="hello")
         try:
             with StubBrain(brain=lambda *_: "I opened Notepad and typed hello.",
                            planner=planner):
@@ -471,8 +476,9 @@ class TurnTests(unittest.TestCase):
             tasks.TRACE_DIR = saved
         self.assertEqual(result.route, "task")
         self.assertEqual(result.task["status"], "done")
+        self.assertEqual(result.task["parts"], ["Open notepad", "Type hello"])
         self.assertEqual([s["status"] for s in result.task["steps"]], ["done", "done"])
-        self.assertEqual(result.reply, "I opened Notepad and typed hello.")
+        self.assertIn("hello", result.reply)
 
 
 def play_music(query: str, service: str = "auto"):

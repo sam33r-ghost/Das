@@ -40,12 +40,16 @@ class ProviderError(Exception):
     same request is worth sending to a different model.
     """
 
-    def __init__(self, message, kind="server", retryable=False, status=None):
+    def __init__(self, message, kind="server", retryable=False, status=None, retry_after=None):
         super().__init__(message)
         self.message = message
         self.kind = kind
         self.retryable = retryable
         self.status = status
+        # Seconds the provider said to wait, when it said: a per-minute limit
+        # is over in seconds, and resting the model for ten minutes sent every
+        # later call of a long task to the backup.
+        self.retry_after = retry_after
 
     def __str__(self):
         return self.message

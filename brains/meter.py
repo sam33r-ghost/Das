@@ -118,7 +118,14 @@ class Meter:
     def summary(self):
         return {"calls": len(self.calls), "input": self.tokens_in, "output": self.tokens_out,
                 "seconds": self.seconds, "by_role": self.by_role(),
-                "stopped": self.stopped}
+                "by_model": self.by_model(), "stopped": self.stopped}
+
+    def by_model(self):
+        """{model: calls} -- which models really answered, backups included."""
+        models = {}
+        for call in self.calls:
+            models[call["model"]] = models.get(call["model"], 0) + 1
+        return models
 
     def allow_more_time(self, seconds):
         """
@@ -127,10 +134,22 @@ class Meter:
         For work the user asked for by name that is slow by nature -- having the
         builder write a skill on a local model takes minutes -- not for loops.
         """
+        self.allow_more(seconds=seconds)
+
+    def allow_more(self, calls=0, seconds=0):
+        """
+        Raises this request's limits (and those of the requests around it).
+
+        A request of eight jobs in a row needs more calls and time than one of
+        a single job -- the limits are for one job's worth of work, and a long
+        chain is several requests in one sentence. Never for retries or loops.
+        """
         meter = self
         while meter is not None:
-            if meter.max_seconds:
+            if meter.max_seconds and seconds:
                 meter.max_seconds += float(seconds)
+            if meter.max_calls and calls:
+                meter.max_calls += int(calls)
             meter = meter.parent
 
     # ---- the door ------------------------------------------------------------------

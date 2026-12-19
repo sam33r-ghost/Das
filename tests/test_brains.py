@@ -4,6 +4,7 @@ each provider's reply back to one neutral shape. No request leaves the process;
 the HTTP calls and the Claude client are stand-ins that record what they were
 sent.
 """
+import time
 import types
 import typing
 import unittest
@@ -391,6 +392,49 @@ class _ScriptedProvider(Provider):
             raise outcome
         return ChatResult(text=outcome or "fine", model=model, provider=self.id,
                           usage={"input": 1, "output": 1})
+
+
+class QuotaTests(unittest.TestCase):
+    """A per-minute limit rests a model for as long as Google says; a daily one for long."""
+
+    def setUp(self):
+        brains._resting.clear()
+        brains._strikes.clear()
+
+    def tearDown(self):
+        brains._resting.clear()
+        brains._strikes.clear()
+
+    @staticmethod
+    def response(quota_id, delay):
+        body = {"error": {"code": 429, "message": "You exceeded your current quota.", "details": [
+            {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
+             "violations": [{"quotaId": quota_id}]},
+            {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay}]}}
+        return types.SimpleNamespace(ok=False, status_code=429, json=lambda: body, text="")
+
+    def failure(self, response):
+        with mock.patch("brains.gemini_provider.requests.post", return_value=response), \
+                mock.patch.object(GeminiProvider, "_headers", return_value={}):
+            with self.assertRaises(ProviderError) as raised:
+                GeminiProvider().request("gemini-flash-lite-latest", {})
+        return raised.exception
+
+    def test_a_per_minute_limit_is_waited_out_not_sat_out(self):
+        error = self.failure(self.response("GenerateRequestsPerMinutePerProjectPerModel-FreeTier",
+                                           "23s"))
+        self.assertEqual((error.kind, error.retry_after), ("quota", 23.0))
+        self.assertIn("per-minute", error.message)
+        brains._rest("gemini", "lite", error)
+        left = brains._resting[("gemini", "lite")] - time.time()
+        self.assertTrue(20 < left <= 25, left)
+
+    def test_the_daily_quota_rests_the_model_for_long(self):
+        error = self.failure(self.response("GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                                           "3000s"))
+        self.assertIn("today", error.message)
+        brains._rest("gemini", "lite", error)
+        self.assertGreater(brains._resting[("gemini", "lite")] - time.time(), 590)
 
 
 class RoleTests(unittest.TestCase):
